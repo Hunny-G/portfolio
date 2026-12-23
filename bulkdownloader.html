@@ -1,0 +1,42 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>xViper Mail Vault • Interactive demo</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f7;color:#162338;font:16px/1.55 "Segoe UI",Arial,sans-serif;--a:#006855}main,header,footer{width:min(1120px,92%);margin:auto}header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{padding:24px 0;border-bottom:1px solid #ccd4dd}header strong{font-size:20px;letter-spacing:-.7px}strong i{display:inline-block;background:var(--a);width:15px;height:15px;border-radius:4px;transform:rotate(12deg);margin-right:10px}small,summary{font-weight:600;color:#506178}h1{font-size:clamp(32px,5vw,60px);line-height:1.05;letter-spacing:-.05em;margin:35px 0 12px}p{margin:8px 0 20px;color:#52627a;max-width:78ch}h2{font-size:23px;margin:0 0 16px;letter-spacing:-.6px}button,input,select{font:inherit;border:1px solid #ced6e0;border-radius:8px;padding:10px 14px;background:white;color:inherit;max-width:100%}button,summary{cursor:pointer}button:hover{box-shadow:0 0 0 3px #a6bbcc70}button:disabled{opacity:.45;cursor:default}button.primary{background:var(--a);color:white;border-color:transparent;font-weight:600;margin-top:15px}nav{display:flex;gap:6px;margin:26px 0 14px}nav button{flex:1;background:transparent;border:0;border-bottom:3px solid #d7dee6;border-radius:0;text-align:left;font-weight:600;padding:10px 4px;color:#53647a}nav .on{border-color:var(--a);color:var(--a)}section{display:grid;grid-template-columns:1fr 1.18fr;background:white;border-radius:18px;overflow:hidden;box-shadow:0 10px 35px #1a33460b;border:1px solid #dfe5eb}article,aside{padding:clamp(18px,3vw,38px);min-width:0}aside{background:#142338;color:white;display:flex;flex-direction:column;justify-content:center;overflow-wrap:anywhere}aside small,aside p{color:#bbcde0}aside h2{margin-top:8px}label{display:block;margin:12px 0;font-weight:600;font-size:14px}label input:not([type=checkbox]),select{display:block;width:100%;margin-top:5px;font-weight:400;font-size:16px}input[type=checkbox]{accent-color:var(--a);width:17px;height:17px;vertical-align:middle}aside .row{padding:12px 0;border-top:1px solid #ffffff30}b{font-weight:600}aside b{color:#8de9cc}meter{width:100%;height:20px}output{display:block;margin-top:15px;color:var(--a);font-weight:600}footer{padding:20px 0 32px;font-size:14px;color:#58687d}.pack{color:#152638;background:linear-gradient(105deg,#fff 62%,#d6e9e5 62%);border-radius:4px;padding:20px;border-bottom:10px solid var(--a);margin:15px 0}.pack strong{display:block;font-size:26px;letter-spacing:-1px}.pack .row{border-color:#7899a4}.pack small{color:#405869}code{white-space:pre-wrap;color:#9ce7d8}details{margin-top:18px}details p{margin:8px 0} @media(max-width:750px){section{grid-template-columns:1fr}nav button{font-size:13px}nav{gap:3px}header{padding:15px 0}h1{margin-top:22px}}
+</style>
+<header><strong><i></i>xViper Mail Vault</strong><small>Interactive demo &nbsp; / &nbsp; Sample data</small></header>
+<main><h1>Archive a mailbox in batches.</h1><p>Select messages, run a sample backup and repeat it to see how checkpoints prevent duplicate work.</p><nav aria-label="Demo steps"></nav><section><article></article><aside aria-live="polite"></aside></section><details><summary>Inside the full project</summary><p>The Windows utility reads IMAP folders over TLS, saves .eml files, extracts attachments and HTML, and records SQLite checkpoints. This simulation uses four sample messages and writes no files.</p></details></main>
+<footer><span>Offline simulation · Changes last until you reload.</span><button onclick="location.reload()">Reset demo ↻</button></footer>
+<script>
+const $=s=>document.querySelector(s), panel=$('article'), preview=$('aside')
+const escapeText=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const row=(a,b)=>'<div class="row"><span>'+escapeText(a)+'</span><b>'+escapeText(b)+'</b></div>'
+let step=0
+function show(n){
+ step=n
+ $('nav').innerHTML=steps.map((s,i)=>'<button class="'+(i===n?'on':'')+'" onclick="show('+i+')">'+(i+1)+' · '+s+'</button>').join('')
+ panel.innerHTML=pages[n]+'<output role="status"></output>'
+ init()
+ if(n<2)panel.insertAdjacentHTML('beforeend','<button class="primary" onclick="show('+(n+1)+')">'+steps[n+1]+' →</button>')
+ draw()
+}
+function say(s){$('output').textContent=s;draw()}
+function options(items){return items.map(x=>'<option>'+escapeText(x)+'</option>').join('')}
+function init(){}
+const steps=["Select mail","Back up","Job report"],pages=["<h2>Choose messages</h2><label>Folder<select onchange=\"folder=this.value;show(0)\"><option>Inbox</option><option>Sent</option></select></label><label>Filter subject<input type=search oninput=\"list(this.value)\" placeholder=\"Try invoice\"></label><div id=\"mail\"></div>","<h2>Run a backup</h2><p>Run twice to compare the first job with a resumed job.</p><label>Already backed up<select onchange=\"skip=this.selectedIndex===0\"><option>Skip saved messages</option><option>Keep both copies</option></select></label><button class=primary onclick=\"backup()\">Back up selection</button>","<h2>Latest job</h2><div id=\"report\"></div><button onclick=\"show(1)\">Run another batch</button>"]
+
+const mail=['Invoice 1042','Packaging proof','Weekly forecast','Quote approval'],selected=new Set([0,1]),saved=[0,0,0,0]
+let folder='Inbox',skip=true,report='Run a backup to generate the report.'
+function list(q=''){
+ $('#mail').innerHTML=mail.map((m,i)=>(i<3?'Inbox':'Sent')===folder&&m.toLowerCase().includes(q.toLowerCase())?'<label><input type=checkbox '+(selected.has(i)?'checked':'')+' onchange="toggle('+i+',this.checked)"> '+m+'</label>':'').join('')||'No matches'
+}
+function toggle(i,on){on?selected.add(i):selected.delete(i);draw()}
+function init(){if(!step){$('select').value=folder;list()}if(step===1)$('select').selectedIndex=skip?0:1;if(step===2)$('#report').innerHTML=report}
+function backup(){
+ if(!selected.size)return say('Select at least one message first.')
+ let count=0
+ for(const i of selected)if(!skip||!saved[i]){saved[i]++;count++}
+ report=row('Selected',selected.size)+row('Saved',count)+row('Skipped',selected.size-count)
+ say(count+' saved · '+(selected.size-count)+' skipped')
+}
+function draw(){preview.innerHTML='<small>LOCAL ARCHIVE / SIMULATION</small><h2>'+selected.size+' selected across folders</h2>'+mail.map((m,i)=>row(m,saved[i]?saved[i]+' × .eml':selected.has(i)?'Selected':'—')).join('')}
+show(0)
+</script></html>
